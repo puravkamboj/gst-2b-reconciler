@@ -1,0 +1,100 @@
+{
+  "data": {
+    "gstin": "06AAACS1111A1ZE",
+    "rtnprd": "122026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "06ABCDE1234F1Z4",
+          "trdnm": "Shree Ganesh Traders",
+          "inv": [
+            {
+              "inum": "SGT/26-27/0101",
+              "dt": "10-12-2026",
+              "val": 10500,
+              "itcavl": "Y",
+              "rev": "N",
+              "items": [
+                {
+                  "item_det": {
+                    "txval": 10000,
+                    "igst": 0,
+                    "cgst": 250,
+                    "sgst": 250,
+                    "cess": 0
+                  }
+                }
+              ]
+            },
+            {
+              "inum": "SGT/26-27/0108",
+              "dt": "18-12-2026",
+              "val": 5900,
+              "itcavl": "Y",
+              "rev": "N",
+              "items": [
+                {
+                  "item_det": {
+                    "txval": 5000,
+                    "igst": 0,
+                    "cgst": 450,
+                    "sgst": 450,
+                    "cess": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "07PQRST5678G1ZD",
+          "trdnm": "Capital Packaging House",
+          "inv": [
+            {
+              "inum": "CPH-442",
+              "dt": "14-12-2026",
+              "val": 17700,
+              "itcavl": "Y",
+              "rev": "N",
+              "items": [
+                {
+                  "item_det": {
+                    "txval": 15000,
+                    "igst": 2700,
+                    "cgst": 0,
+                    "sgst": 0,
+                    "cess": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "03LMNOP9012H1ZR",
+          "trdnm": "Northern Logistics Co",
+          "inv": [
+            {
+              "inum": "NL/2026/089",
+              "dt": "22-12-2026",
+              "val": 8260,
+              "itcavl": "Y",
+              "rev": "N",
+              "items": [
+                {
+                  "item_det": {
+                    "txval": 7000,
+                    "igst": 1260,
+                    "cgst": 0,
+                    "sgst": 0,
+                    "cess": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "gst-2b-reconciler",
+  "version": "1.0.0",
+  "description": "Zero-dependency GSTR-2B JSON vs. Purchase Register CSV reconciler with fuzzy invoice matching, official Mod-36 GSTIN check-digit validation, action CSV export, and WhatsApp vendor follow-up messages.",
+  "type": "module",
+  "main": "./src/gst2bReconciler.js",
+  "exports": {
+    ".": "./src/gst2bReconciler.js"
+  },
+  "bin": {
+    "gst2b": "./bin/gst2b.js"
+  },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/gst2bReconciler.test.js"
+  },
+  "keywords": [
+    "gst",
+    "gstr-2b",
+    "reconciliation",
+    "india",
+    "gstin",
+    "tally",
+    "itc",
+    "accounting",
+    "zero-dependency",
+    "cli"
+  ],
+  "author": "Purav Kamboj <https://puravkamboj.com>",
+  "license": "MIT",
+  "homepage": "https://puravkamboj.com/tools/gstr2b-reconciler/",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
