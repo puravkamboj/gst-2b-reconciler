@@ -124,28 +124,48 @@ const MONTH_MAP = {
   jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 }
 
+function isValidIsoDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false
+  const y = Number(iso.slice(0, 4))
+  const m = Number(iso.slice(5, 7))
+  const d = Number(iso.slice(8, 10))
+  if (y < 1980 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+}
+
 export function normalizeDateIso(raw) {
   const s = String(raw ?? '').trim()
   if (!s) return ''
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return isValidIsoDate(s) ? s : ''
 
   // YYYYMMDD
   let m = s.match(/^(\d{4})(\d{2})(\d{2})$/)
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`
+  if (m) {
+    const out = `${m[1]}-${m[2]}-${m[3]}`
+    return isValidIsoDate(out) ? out : ''
+  }
 
   // YYYY/MM/DD
   m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)
-  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+  if (m) {
+    const out = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+    return isValidIsoDate(out) ? out : ''
+  }
 
   // DD-MM-YYYY / DD/MM/YYYY / DD.MM.YYYY
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/)
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  if (m) {
+    const out = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+    return isValidIsoDate(out) ? out : ''
+  }
 
   // DD-MM-YY / DD/MM/YY
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})$/)
   if (m) {
     const yr = Number(m[3]) >= 80 ? `19${m[3]}` : `20${m[3]}`
-    return `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+    const out = `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+    return isValidIsoDate(out) ? out : ''
   }
 
   // DD-MMM-YYYY
@@ -154,7 +174,8 @@ export function normalizeDateIso(raw) {
     const mon = MONTH_MAP[m[2].slice(0, 3).toLowerCase()]
     if (mon) {
       const yr = m[3].length === 2 ? `20${m[3]}` : m[3]
-      return `${yr}-${String(mon).padStart(2, '0')}-${m[1].padStart(2, '0')}`
+      const out = `${yr}-${String(mon).padStart(2, '0')}-${m[1].padStart(2, '0')}`
+      return isValidIsoDate(out) ? out : ''
     }
   }
   return ''
@@ -291,6 +312,16 @@ export function parseGstr2b(input) {
   const recipientGstin = String(root.gstin || '').trim().toUpperCase()
   const period = String(root.rtnprd || root.fp || '').trim()
   const b2bList = root.docdata?.b2b || root.b2b || []
+  const cdnrList = root.docdata?.cdnr || root.cdnr || []
+  const creditNoteCount = Array.isArray(cdnrList)
+    ? cdnrList.reduce((acc, v) => acc + (Array.isArray(v.nt) ? v.nt.length : 0), 0)
+    : 0
+  const warnings = []
+  if (creditNoteCount > 0) {
+    warnings.push(
+      `Detected ${creditNoteCount} Credit/Debit Note(s) in "cdnr" — note adjustments are not auto-netted into B2B invoice matching; review them separately before filing GSTR-3B.`
+    )
+  }
   const invoices = []
 
   if (Array.isArray(b2bList) && b2bList.length > 0) {
@@ -358,18 +389,20 @@ export function parseGstr2b(input) {
         })
       )
     }
-  } else {
+  } else if (creditNoteCount === 0) {
     return {
       period,
       recipientGstin,
       invoices: [],
+      creditNoteCount,
+      warnings,
       errors: [
         'Could not find B2B invoice list (expected data.docdata.b2b from GST Portal JSON, or a CSV file).',
       ],
     }
   }
 
-  return { period, recipientGstin, invoices, errors: [] }
+  return { period, recipientGstin, invoices, creditNoteCount, warnings, errors: [] }
 }
 
 export function parsePurchaseCsv(csvText, source = 'BOOKS') {
@@ -423,9 +456,11 @@ export function reconcileGstr2b(gstr2bInput, booksCsv, options = {}) {
   const dateToleranceDays = Number(options.dateToleranceDays ?? 5)
 
   const parsed2b = parseGstr2b(gstr2bInput)
-  const parsedBooks = parsePurchaseCsv(booksCsv, 'BOOKS')
+  const parsedBooks = String(booksCsv ?? '').trim()
+    ? parsePurchaseCsv(booksCsv, 'BOOKS')
+    : { invoices: [], errors: [] }
 
-  const errors = [...parsed2b.errors, ...parsedBooks.errors]
+  const errors = [...parsed2b.errors, ...(parsed2b.warnings || []), ...parsedBooks.errors]
   const usedBooks = new Set()
   const rows = []
   const gstinIssues = []

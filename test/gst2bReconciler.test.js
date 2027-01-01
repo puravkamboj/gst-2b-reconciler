@@ -128,3 +128,18 @@ test('parsePurchaseCsv accepts simplified headers and flags invalid GSTINs', () 
   assert.equal(res.gstinIssues.length, 1)
   assert.equal(res.gstinIssues[0].source, 'BOOKS')
 })
+
+test('normalizeDateIso rejects impossible calendar dates and parseGstr2b flags cdnr notes', () => {
+  assert.equal(normalizeDateIso('2026-02-30'), '')
+  assert.equal(normalizeDateIso('31-04-2026'), '')
+  const withCdnr = parseGstr2b(
+    JSON.stringify({
+      data: {
+        rtnprd: '122026',
+        docdata: { b2b: [], cdnr: [{ ctin: '06ABCDE1234F1Z5', nt: [{ ntnum: 'CN-1' }] }] },
+      },
+    })
+  )
+  assert.equal(withCdnr.creditNoteCount, 1)
+  assert.ok(withCdnr.warnings.some((w) => /Credit\/Debit Note/i.test(w)))
+})
